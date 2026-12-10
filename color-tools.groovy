@@ -193,15 +193,7 @@ private getColors(colorIndices, desiredLength, prefix = "") {
         return [];
     }
 
-    def colors = colorIndices.collect{
-        try {
-            parseColorMap(settings["${prefix}Color${it}"])
-        }
-        catch(Exception ex) {
-            error(ex);
-            null
-        }
-    };
+    def colors = colorIndices.collect{ parseColorMap("${prefix}Color${it}") };
     debug("Colors${prefix ? " for " + prefix : ""}: ${colors.inspect()}");
     colors = colors.findAll{it && it.containsKey("hue") && it.containsKey("saturation") && it.containsKey("level")};
 
@@ -400,11 +392,21 @@ void error(String msg) {
 // Replaces evaluate(), which newer Hubitat firmware blocks.
 // Settings hold Groovy map literals like "[hue:82, saturation:100, level:100]";
 // convert to JSON the same way the picker JS does, then parseJson.
-private Map parseColorMap(value) {
+// A value that can't be parsed (e.g. "[object Object]" left behind by the
+// browser) is logged with its setting name and treated as unset.
+private Map parseColorMap(String settingName) {
+    def value = settings[settingName]
     if (value instanceof Map) return value
     if (!value) return null
-    parseJson(value.toString().trim()
-        .replaceAll(/(\w+)\s*:/, '"$1":')
-        .replaceFirst(/^\[/, '{')
-        .replaceFirst(/\]$/, '}'))
+    try {
+        return parseJson(value.toString().trim()
+            .replaceAll(/(\w+)\s*:/, '"$1":')
+            .replaceFirst(/^\[/, '{')
+            .replaceFirst(/\]$/, '}'))
+    }
+    catch (Exception ex) {
+        warn("Ignoring invalid color in ${settingName}: ${value.inspect()}; " +
+            "re-select or delete this color to fix")
+        return null
+    }
 }

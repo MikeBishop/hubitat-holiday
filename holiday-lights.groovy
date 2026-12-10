@@ -177,7 +177,7 @@ Map holidayDefinitions() {
                     colorDescription = colorsForThisHoliday.collect {
                         def colorInRGB = "#000000";
                         try {
-                            def colorMap = parseColorMap(settings["holiday${i}Color${it}"]);
+                            def colorMap = parseColorMap("holiday${i}Color${it}");
                             colorInRGB = HSVtoRGB(colorMap)
                         }
                         catch (Exception ex) {
@@ -1142,16 +1142,7 @@ private applyIlluminationSettings(String prefix) {
             state.lightsActive = true;
             break;
         case RGB:
-            def colorMap = null;
-            def illuminationColor = settings["${prefix}IlluminationColor"];
-            if( illuminationColor != null ) {
-                try {
-                    colorMap = parseColorMap(illuminationColor);
-                }
-                catch(Exception ex) {
-                    error(ex);
-                }
-            }
+            def colorMap = parseColorMap("${prefix}IlluminationColor");
 
             if( colorMap == null ) {
                 warn("No color set for illumination; defaulting to white");
